@@ -7,6 +7,7 @@ sources = [
   'main.ts',
   'notes.ts',
   'styleselector.ts',
+  'session.ts',
   'store.ts',
   'themeselector.ts',
   'view.ts',
@@ -61,4 +62,27 @@ run_target(
   'devel',
   command: [gjs_console, '-m', app_launcher],
   depends: [src_res, data_res, compile_local_schemas]
+)
+
+gjs = find_program(gjs_console)
+test(
+  'Session state helpers',
+  gjs,
+  args: ['-m', files('../tests/session.test.js')],
+  env: ['STICKY_SESSION_MODULE=' + meson.current_build_dir() / 'session.js'],
+  depends: typescript,
+)
+
+test(
+  'Packaged resource imports',
+  gjs,
+  args: ['-m', files('../tests/resources.test.js')],
+  env: [
+    'STICKY_SRC_RESOURCE=' + meson.current_build_dir() / 'com.vixalien.sticky.src.gresource',
+    'STICKY_DATA_RESOURCE=' + meson.project_build_root() / 'data/com.vixalien.sticky.data.gresource',
+    'GSETTINGS_SCHEMA_DIR=' + meson.project_build_root() / 'data',
+    'GSETTINGS_BACKEND=memory',
+    'NO_AT_BRIDGE=1',
+  ],
+  depends: [src_res, data_res, compile_local_schemas],
 )

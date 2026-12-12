@@ -34,6 +34,10 @@ import { confirm_delete, Note, Style } from "./util.js";
 import { WriteableStickyNote } from "./view.js";
 import { find } from "linkifyjs";
 import { Application } from "./application.js";
+import {
+  save_session_note_uuid,
+  supports_session_save,
+} from "./session.js";
 
 export class Window extends Adw.ApplicationWindow {
   declare _container: Gtk.Box;
@@ -94,6 +98,13 @@ export class Window extends Adw.ApplicationWindow {
     super(params);
 
     this.note = note;
+
+    if (supports_session_save()) {
+      this.connect("save-state", (_window, state: GLib.VariantDict) => {
+        save_session_note_uuid(state, this.note.uuid);
+        return true;
+      });
+    }
 
     this.default_width = note.width;
     this.default_height = note.height;

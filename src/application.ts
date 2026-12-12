@@ -40,6 +40,10 @@ import {
   save_notes,
 } from "./store.js";
 import { Window } from "./window.js";
+import {
+  enable_session_save,
+  restore_session_note_uuid,
+} from "./session.js";
 
 export class Application extends Adw.Application {
   private window: StickyNotes | null = null;
@@ -61,10 +65,34 @@ export class Application extends Adw.Application {
   }
 
   constructor() {
+    const session_save_supported = enable_session_save();
+
     super({
       application_id: "com.vixalien.sticky",
       flags: Gio.ApplicationFlags.DEFAULT_FLAGS,
-    });
+      ...(session_save_supported ? { support_save: true } : {}),
+    } as Adw.Application.ConstructorProps);
+
+    const disable_session_save = () => {
+      if (session_save_supported) {
+        this.set_property("support-save", false);
+      }
+    };
+
+    if (session_save_supported) {
+      this.connect(
+        "restore-window",
+        (_app, _reason, state: GLib.Variant | null) => {
+          if (this.open_new_note || this.show_all_notes) return;
+
+          const uuid = restore_session_note_uuid(state);
+
+          if (uuid && this.find_note(uuid)) {
+            this.show_note(uuid);
+          }
+        },
+      );
+    }
 
     GLib.set_application_name(_("Sticky Notes"));
 
@@ -136,8 +164,10 @@ export class Application extends Adw.Application {
         return 0;
       } else if (options.contains("all-notes")) {
         this.show_all_notes = true;
+        disable_session_save();
       } else if (options.contains("new-note")) {
         this.open_new_note = true;
+        disable_session_save();
       } else if (options.contains("if-open-note")) {
         let open = false;
 
